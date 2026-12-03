@@ -1,0 +1,1504 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tarot FFT Officiel — Créateur Fredolo</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", Arial, sans-serif; }
+    body { min-height: 100vh; background: #071610; color: #f4f8f6; padding: 12px; }
+    .box { max-width: 1540px; margin: 0 auto; background: #0e241b; border: 1px solid #d9a738; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+    .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.14); }
+    .title { font-size: 1.22rem; font-weight: bold; color: #ffd966; }
+    .sub { font-size: 0.8rem; color: #a7c4b5; margin-top: 2px; }
+    .btns { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    button { padding: 7px 11px; border-radius: 6px; border: 1px solid transparent; font-weight: bold; cursor: pointer; font-size: 0.82rem; }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    .gold { background: #eab308; color: #111; }
+    .dark { background: #1a3b2d; color: #fff; border-color: rgba(255,255,255,0.22); }
+    .green { background: #16a34a; color: #fff; }
+    .red-btn { background: #dc2626; color: #fff; }
+    .active-toggle { outline: 2px solid #86efac; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tab-btn { padding: 8px 14px; border-radius: 7px; font-size: 0.85rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+    .pcard { background: #132e23; border: 1px solid rgba(255,255,255,0.16); border-radius: 8px; padding: 10px; text-align: center; }
+    .pcard.turn { border-color: #ffd966; box-shadow: 0 0 12px rgba(255,217,102,0.3); }
+    .rank-big { font-size: 1.05rem; font-weight: 800; color: #ffd966; margin-top: 4px; line-height: 1.2; }
+    .trophy-big { font-size: 0.98rem; font-weight: 700; color: #86efac; margin-top: 3px; }
+    .board { position: relative; display: grid; grid-template-columns: 390px 1fr 310px; gap: 12px; background: #145338; border: 1px solid rgba(255,217,102,0.35); border-radius: 8px; padding: 14px; }
+    @media (max-width: 1020px) { .board { grid-template-columns: 1fr; } }
+    .table-banner { grid-column: 1 / -1; background: rgba(7, 22, 16, 0.72); border: 1px solid #ffd966; border-radius: 8px; padding: 8px 12px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+    .creator-tag { font-size: 1.05rem; font-weight: 900; color: #ffd966; letter-spacing: 0.4px; }
+    .zone { background: rgba(0,0,0,0.36); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; justify-content: space-between; }
+    .zhead { font-size: 0.82rem; font-weight: bold; color: #ffd966; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .zhead-right { display: flex; align-items: center; gap: 6px; }
+    .timer { background: rgba(234,179,8,0.22); border: 1px solid #ffd966; color: #ffd966; padding: 2px 8px; border-radius: 999px; font-size: 0.76rem; }
+    .close-chien-btn { padding: 3px 8px; font-size: 0.74rem; border-radius: 5px; }
+    .cards { display: flex; flex-wrap: wrap; gap: 8px; min-height: 124px; align-items: flex-end; }
+    .played-slot { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .played-name { background: rgba(7, 22, 16, 0.88); border: 1px solid rgba(255,217,102,0.65); color: #ffd966; font-size: 0.72rem; font-weight: 800; padding: 2px 6px; border-radius: 999px; max-width: 96px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card { width: 84px; height: 122px; border-radius: 8px; padding: 6px; font-weight: bold; display: flex; flex-direction: column; justify-content: space-between; font-size: 0.92rem; user-select: none; transition: transform 0.14s ease; }
+    .back { background: #1d4ed8; color: #fff; border: 2px solid #93c5fd; align-items: center; justify-content: center; font-size: 0.95rem; }
+    .face { background: #fffbeb; color: #111; border: 2px solid #d6c79c; }
+    .red { color: #dc2626; }
+    .atout { background: #fef08a; color: #451a03; border-color: #ca8a04; }
+    .excuse { background: #e9d5ff; color: #3b0764; border-color: #9333ea; }
+    .play { cursor: pointer; border-color: #ffd966; }
+    .play:hover { transform: translateY(-5px); }
+    .sel { outline: 3px solid #22c55e; transform: translateY(-5px); }
+    .panel { background: #132e23; border: 1px solid rgba(255,255,255,0.16); border-radius: 8px; padding: 10px; }
+    .score-banner { background: rgba(7, 22, 16, 0.78); border: 1px solid rgba(255,217,102,0.45); border-radius: 8px; padding: 9px 12px; margin-bottom: 8px; font-size: 0.88rem; color: #fef08a; line-height: 1.4; }
+    .detail-box { background: rgba(7, 22, 16, 0.65); border-left: 3px solid #ffd966; padding: 8px 10px; border-radius: 6px; margin-bottom: 8px; font-size: 0.82rem; color: #e2e8f0; line-height: 1.4; }
+    .log { background: #071610; border-radius: 6px; padding: 8px; height: 115px; overflow-y: auto; font-size: 0.78rem; }
+    .log p { margin-bottom: 4px; }
+    .podium-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 10px 0; }
+    .podium-card { background: #132e23; border: 1px solid #ffd966; border-radius: 8px; padding: 12px; text-align: center; }
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: none; align-items: center; justify-content: center; padding: 14px; z-index: 999; }
+    .modal-bg.open { display: flex; }
+    .modal { width: 100%; max-width: 780px; max-height: 90vh; overflow-y: auto; background: #0f261c; border: 2px solid #eab308; border-radius: 10px; padding: 16px; }
+    table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 0.84rem; }
+    th, td { border: 1px solid rgba(255,255,255,0.2); padding: 6px 8px; text-align: left; }
+    th { background: rgba(234,179,8,0.18); color: #ffd966; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="top">
+      <div>
+        <div class="title">♠ Tarot FFT Officiel — Créateur Fredolo</div>
+        <div id="info" class="sub">Initialisation...</div>
+      </div>
+      <div class="btns">
+        <button type="button" data-cmd="diff" data-val="debutant" id="b-deb" class="dark">Débutant</button>
+        <button type="button" data-cmd="diff" data-val="intermediaire" id="b-int" class="gold">Intermédiaire</button>
+        <button type="button" data-cmd="diff" data-val="expert" id="b-exp" class="dark">Expert</button>
+        <button type="button" data-cmd="voice" id="b-voice" class="green">🗣️ Voix ON</button>
+        <button type="button" data-cmd="fs" id="b-fs" class="dark">⛶ Plein Écran</button>
+        <button type="button" data-cmd="count" data-val="4" id="b-4p" class="gold">4 Joueurs</button>
+        <button type="button" data-cmd="count" data-val="5" id="b-5p" class="dark">5 Joueurs</button>
+        <button type="button" data-cmd="deal" id="b-new" class="gold">Nouvelle Donne</button>
+        <button type="button" data-cmd="save" id="b-sav" class="green">Sauvegarder</button>
+        <button type="button" data-cmd="reset" id="b-rst" class="dark">Reset Rang</button>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button type="button" data-cmd="tab" data-val="table" id="tab-table" class="gold tab-btn">♠ Table & Partie</button>
+      <button type="button" data-cmd="tab" data-val="tournoi" id="tab-tournoi" class="dark tab-btn">🏆 Tournoi (3 Manches × 8 Parties)</button>
+    </div>
+
+    <div id="view-table" style="display:flex;flex-direction:column;gap:12px;">
+      <div id="players" class="grid"></div>
+
+      <div class="board">
+        <div class="table-banner">
+          <div class="creator-tag">👑 FREDOLO — CRÉATEUR ET ADMINISTRATEUR</div>
+          <div id="table-status" style="font-size:0.84rem;color:#e2e8f0;">Table FFT en attente</div>
+        </div>
+
+        <div class="zone">
+          <div class="zhead">
+            <span id="c-title">CHIEN</span>
+            <div class="zhead-right">
+              <span id="c-timer" class="timer" style="display:none;"></span>
+              <button type="button" data-cmd="close-chien" id="b-close-chien" class="red-btn close-chien-btn" style="display:none;">Fermer le chien</button>
+            </div>
+          </div>
+          <div id="c-cards" class="cards"></div>
+          <div id="c-note" style="font-size:0.76rem;color:#cbd5e1;margin-top:6px;"></div>
+        </div>
+
+        <div class="zone">
+          <div class="zhead"><span>PLI SUR LE TAPIS</span><span id="t-count">0/18</span></div>
+          <div id="t-cards" class="cards"></div>
+        </div>
+
+        <div class="zone">
+          <div class="zhead"><span id="l-title">DERNIER PLI</span></div>
+          <div id="l-cards" class="cards"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div id="act-label" style="font-weight:bold;margin-bottom:8px;">Enchères FFT</div>
+        <div id="act-btns" class="btns"></div>
+      </div>
+
+      <div class="panel">
+        <div id="h-title" style="font-weight:bold;margin-bottom:8px;color:#ffd966;">MAIN DE FREDOLO (CRÉATEUR ET ADMINISTRATEUR)</div>
+        <div id="h-cards" class="cards"></div>
+      </div>
+
+      <div class="panel">
+        <div id="stats" style="font-size:0.95rem;font-weight:bold;margin-bottom:6px;color:#ffd966;">FREDOLO (CRÉATEUR ET ADMINISTRATEUR) • Rang 0/100 • 0 XP • Cumul 0</div>
+        <div id="party-score-line" class="score-banner">Tournoi prêt — Sauvegarde automatique activée à chaque fin de partie.</div>
+        <div id="party-detail-box" class="detail-box">Aucune partie terminée pour le moment. Les détails de calcul des points apparaîtront ici à la fin de chaque donne.</div>
+        <div id="log" class="log"></div>
+      </div>
+    </div>
+
+    <div id="view-tournoi" style="display:none;flex-direction:column;gap:12px;">
+      <div class="panel">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+          <div id="tournoi-header" style="font-size:1.05rem;font-weight:900;color:#ffd966;">🏆 Tournoi FFT — 3 Manches de 8 Parties</div>
+          <button type="button" data-cmd="new-tournoi" class="gold">Nouveau Tournoi (3 × 8)</button>
+        </div>
+        <div id="tournoi-status" class="score-banner">Manche 1/3 • Partie 1/8</div>
+        <div id="tournoi-podium" class="podium-grid"></div>
+        <div id="tournoi-table-wrap"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="end-modal" class="modal-bg">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong id="end-title" style="color:#ffd966;font-size:1.05rem;">Fin de partie — Tournoi FFT</strong>
+        <button type="button" data-cmd="close-modal" class="dark">Fermer</button>
+      </div>
+      <div id="end-body" style="font-size:0.84rem;line-height:1.45;"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "jeu_tarot_fredolo_fft_tournament_v9";
+      const CHIEN_VISIBLE_MS = 20000;
+      const PLAY_STEP_MS = 380;
+      const TRICK_END_MS = 550;
+      const TOTAL_MANCHES = 3;
+      const PARTIES_PAR_MANCHE = 8;
+
+      const FFT_BOTS = [
+        { name: "FFT-Bastien", style: "Défense FFT", baseRank: 15 },
+        { name: "FFT-Camille", style: "Contre-attaque FFT", baseRank: 32 },
+        { name: "FFT-Hugo", style: "Tactique FFT", baseRank: 54 },
+        { name: "FFT-Manon", style: "Expert FFT", baseRank: 75 }
+      ];
+
+      const RANKS_0_100 = [
+        { min: 0, max: 9, name: "Apprenti du Bateleur", trophy: "🥉 Trophée du Bateleur" },
+        { min: 10, max: 19, name: "Initié de l'Excuse", trophy: "🥉 Trophée de l'Excuse" },
+        { min: 20, max: 34, name: "Coupeur de Trèfle", trophy: "🥈 Trophée des Coupes" },
+        { min: 35, max: 49, name: "Gardien du Petit", trophy: "🏅 Trophée du Petit" },
+        { min: 50, max: 64, name: "Maître du Chien", trophy: "🏆 Trophée du Chien d'Or" },
+        { min: 65, max: 79, name: "Chasseur de Bouts", trophy: "🏆 Trophée des Trois Bouts" },
+        { min: 80, max: 89, name: "Stratège des Atouts", trophy: "👑 Trophée des 21 Atouts" },
+        { min: 90, max: 100, name: "Grand Maître du Monde (XXI)", trophy: "🌟 Trophée Suprême du Monde" }
+      ];
+
+      const CONTRACTS = [
+        { name: "Prise", mult: 1 },
+        { name: "Garde", mult: 2 },
+        { name: "Garde sans", mult: 4 },
+        { name: "Garde contre", mult: 6 }
+      ];
+
+      const SUITS = [
+        { k: "pique", s: "♠", r: false },
+        { k: "coeur", s: "♥", r: true },
+        { k: "carreau", s: "♦", r: true },
+        { k: "trefle", s: "♣", r: false }
+      ];
+      const CARD_RANKS = [
+        [1, "1", 0.5], [2, "2", 0.5], [3, "3", 0.5], [4, "4", 0.5], [5, "5", 0.5],
+        [6, "6", 0.5], [7, "7", 0.5], [8, "8", 0.5], [9, "9", 0.5], [10, "10", 0.5],
+        [11, "V", 1.5], [12, "C", 2.5], [13, "D", 3.5], [14, "R", 4.5]
+      ];
+
+      let activeTab = "table";
+      let voiceOn = true;
+      let audioCtx = null;
+      let timers = [];
+      let chienTicker = null;
+      let chienUntil = 0;
+
+      let rank = 0;
+      let xp = 0;
+      let tournamentCumul = 0;
+      let savedBotRanks = FFT_BOTS.map((b) => b.baseRank);
+      let savedBotCumuls = [0, 0, 0, 0];
+      let lastPartyScoreBanner = "Tournoi prêt — Sauvegarde automatique activée à chaque fin de partie.";
+      let lastPartyDetailText = "Aucune partie terminée pour le moment. Les détails de calcul des points apparaîtront ici à la fin de chaque donne.";
+
+      // Tournoi structuré : 3 manches de 8 parties (24 parties max)
+      let tournoiState = {
+        manche: 1, // 1..3
+        partieDansManche: 1, // 1..8
+        completedParties: 0, // 0..24
+        finished: false,
+        scoresByPlayer: {
+          Fredolo: [0, 0, 0],
+          "FFT-Bastien": [0, 0, 0],
+          "FFT-Camille": [0, 0, 0],
+          "FFT-Hugo": [0, 0, 0],
+          "FFT-Manon": [0, 0, 0]
+        }
+      };
+
+      const g = {
+        count: 4,
+        diff: "intermediaire",
+        phase: "bidding",
+        dealer: 0,
+        turn: 0,
+        players: [],
+        bids: 0,
+        highest: null,
+        chelemAnnounced: false,
+        contractValidated: false,
+        chien: [],
+        chienRevealed: false,
+        ecart: [],
+        trick: [],
+        trickNum: 0,
+        lastTrick: [],
+        lastWinner: "",
+        petitAuBoutWinnerIdx: null,
+        excuseAuBoutChelemWinnerIdx: null,
+        logs: []
+      };
+
+      function defaultTournoiScores() {
+        return {
+          Fredolo: [0, 0, 0],
+          "FFT-Bastien": [0, 0, 0],
+          "FFT-Camille": [0, 0, 0],
+          "FFT-Hugo": [0, 0, 0],
+          "FFT-Manon": [0, 0, 0]
+        };
+      }
+
+      function resetTournoiState() {
+        tournoiState = {
+          manche: 1,
+          partieDansManche: 1,
+          completedParties: 0,
+          finished: false,
+          scoresByPlayer: defaultTournoiScores()
+        };
+        tournamentCumul = 0;
+        savedBotCumuls = [0, 0, 0, 0];
+        lastPartyScoreBanner = "Nouveau tournoi (3 manches × 8 parties) — Cumuls remis à 0.";
+        lastPartyDetailText = "Nouveau tournoi lancé : Manche 1/3, Partie 1/8.";
+      }
+
+      function loadSavedState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const data = JSON.parse(raw);
+          if (typeof data.rank === "number") rank = Math.max(0, Math.min(100, data.rank));
+          if (typeof data.xp === "number") xp = Math.max(0, data.xp);
+          if (typeof data.tournamentCumul === "number") tournamentCumul = data.tournamentCumul;
+          if (data.count === 4 || data.count === 5) g.count = data.count;
+          if (["debutant", "intermediaire", "expert"].includes(data.diff)) g.diff = data.diff;
+          if (Array.isArray(data.botRanks) && data.botRanks.length === 4) {
+            savedBotRanks = data.botRanks.map((v, i) => typeof v === "number" ? Math.max(0, Math.min(100, v)) : FFT_BOTS[i].baseRank);
+          }
+          if (Array.isArray(data.botCumuls) && data.botCumuls.length === 4) {
+            savedBotCumuls = data.botCumuls.map((v) => (typeof v === "number" ? v : 0));
+          }
+          if (typeof data.lastPartyScoreBanner === "string" && data.lastPartyScoreBanner) {
+            lastPartyScoreBanner = data.lastPartyScoreBanner;
+          }
+          if (typeof data.lastPartyDetailText === "string" && data.lastPartyDetailText) {
+            lastPartyDetailText = data.lastPartyDetailText;
+          }
+          if (data.tournoiState && typeof data.tournoiState === "object") {
+            tournoiState = {
+              manche: Math.max(1, Math.min(TOTAL_MANCHES, Number(data.tournoiState.manche) || 1)),
+              partieDansManche: Math.max(1, Math.min(PARTIES_PAR_MANCHE, Number(data.tournoiState.partieDansManche) || 1)),
+              completedParties: Math.max(0, Math.min(TOTAL_MANCHES * PARTIES_PAR_MANCHE, Number(data.tournoiState.completedParties) || 0)),
+              finished: Boolean(data.tournoiState.finished),
+              scoresByPlayer: {
+                ...defaultTournoiScores(),
+                ...(data.tournoiState.scoresByPlayer || {})
+              }
+            };
+          }
+        } catch (_) {}
+      }
+
+      function saveState() {
+        try {
+          const botRanks = g.players.length > 1
+            ? g.players.slice(1).map((p, i) => (typeof p.rank === "number" ? p.rank : savedBotRanks[i]))
+            : savedBotRanks;
+          const botCumuls = g.players.length > 1
+            ? g.players.slice(1).map((p, i) => (typeof p.cumul === "number" ? p.cumul : savedBotCumuls[i]))
+            : savedBotCumuls;
+          savedBotRanks = botRanks.slice();
+          savedBotCumuls = botCumuls.slice();
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            rank,
+            xp,
+            tournamentCumul,
+            count: g.count,
+            diff: g.diff,
+            botRanks,
+            botCumuls,
+            lastPartyScoreBanner,
+            lastPartyDetailText,
+            tournoiState
+          }));
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      function getRankInfo(r) {
+        const clamped = Math.max(0, Math.min(100, r));
+        return RANKS_0_100.find((x) => clamped >= x.min && clamped <= x.max) || RANKS_0_100[0];
+      }
+
+      function ensureAudioCtx() {
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          if (!audioCtx) audioCtx = new AC();
+          if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+          return audioCtx;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function playTone(freq, dur, delay = 0, type = "sine", vol = 0.06) {
+        const ctx = ensureAudioCtx();
+        if (!ctx) return;
+        try {
+          const startAt = ctx.currentTime + delay;
+          const o = ctx.createOscillator();
+          const gn = ctx.createGain();
+          o.type = type;
+          o.frequency.setValueAtTime(freq, startAt);
+          gn.gain.setValueAtTime(vol, startAt);
+          gn.gain.exponentialRampToValueAtTime(0.001, startAt + dur);
+          o.connect(gn);
+          gn.connect(ctx.destination);
+          o.start(startAt);
+          o.stop(startAt + dur + 0.01);
+        } catch (_) {}
+      }
+
+      function soundCard() {
+        playTone(520, 0.06, 0, "triangle", 0.065);
+      }
+
+      function soundTrick() {
+        playTone(440, 0.09, 0, "sine", 0.075);
+        playTone(660, 0.12, 0.08, "sine", 0.075);
+      }
+
+      function soundWin() {
+        playTone(523.25, 0.14, 0, "triangle", 0.09);
+        playTone(659.25, 0.14, 0.13, "triangle", 0.09);
+        playTone(783.99, 0.16, 0.26, "triangle", 0.09);
+        playTone(1046.5, 0.28, 0.41, "triangle", 0.1);
+      }
+
+      function soundLoss() {
+        playTone(392.0, 0.16, 0, "sawtooth", 0.065);
+        playTone(329.63, 0.18, 0.15, "sawtooth", 0.065);
+        playTone(261.63, 0.3, 0.31, "sawtooth", 0.07);
+      }
+
+      function say(text, fb = 540, onDone = null) {
+        if (!voiceOn || !text) {
+          if (typeof onDone === "function") onDone();
+          return;
+        }
+        let spoken = false;
+        try {
+          if ("speechSynthesis" in window) {
+            const synth = window.speechSynthesis;
+            if (synth.paused) synth.resume();
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = "fr-FR";
+            u.rate = 1.05;
+            const vs = synth.getVoices ? synth.getVoices() : [];
+            const fr = vs.find((v) => v.lang && v.lang.toLowerCase().startsWith("fr"));
+            if (fr) u.voice = fr;
+            if (typeof onDone === "function") {
+              let doneFired = false;
+              const finishOnce = () => {
+                if (!doneFired) {
+                  doneFired = true;
+                  onDone();
+                }
+              };
+              u.onend = finishOnce;
+              u.onerror = finishOnce;
+              setTimeout(finishOnce, Math.max(900, text.length * 55));
+            }
+            synth.speak(u);
+            spoken = true;
+          }
+        } catch (_) {}
+        if (!spoken) {
+          playTone(fb, 0.08);
+          if (typeof onDone === "function") onDone();
+        }
+      }
+
+      function addLog(m) {
+        g.logs.unshift(m);
+        if (g.logs.length > 60) g.logs.pop();
+      }
+
+      function clearAll() {
+        timers.forEach((id) => clearTimeout(id));
+        timers = [];
+        stopChienTimer();
+      }
+
+      function stopChienTimer() {
+        if (chienTicker) {
+          clearInterval(chienTicker);
+          chienTicker = null;
+        }
+        const tEl = document.getElementById("c-timer");
+        if (tEl) tEl.style.display = "none";
+      }
+
+      function wait(fn, ms) {
+        const id = setTimeout(fn, ms);
+        timers.push(id);
+      }
+
+      function deck() {
+        const d = [];
+        SUITS.forEach((su) => {
+          CARD_RANKS.forEach(([v, l, p]) => {
+            d.push({ id: `${su.k}_${v}`, kind: "suit", suit: su.k, sym: su.s, red: su.r, rank: v, lbl: l, pts: p, bout: false });
+          });
+        });
+        for (let a = 1; a <= 21; a++) {
+          const b = a === 1 || a === 21;
+          d.push({ id: `a_${a}`, kind: "atout", val: a, lbl: String(a), pts: b ? 4.5 : 0.5, bout: b });
+        }
+        d.push({ id: "excuse", kind: "excuse", lbl: "★", pts: 4.5, bout: true });
+        return d;
+      }
+
+      function shuf(arr) {
+        const a = arr.slice();
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      }
+
+      function sortH(cards) {
+        const ord = { pique: 0, coeur: 1, carreau: 2, trefle: 3 };
+        return cards.slice().sort((a, b) => {
+          if (a.kind === "excuse") return 1;
+          if (b.kind === "excuse") return -1;
+          if (a.kind === "atout" && b.kind === "atout") return a.val - b.val;
+          if (a.kind === "atout") return 1;
+          if (b.kind === "atout") return -1;
+          if (a.suit !== b.suit) return ord[a.suit] - ord[b.suit];
+          return a.rank - b.rank;
+        });
+      }
+
+      function evaluateInitialHandStrength(hand) {
+        const trumps = hand.filter((c) => c.kind === "atout");
+        const bouts = hand.filter((c) => c.bout).length;
+        const kings = hand.filter((c) => c.kind === "suit" && c.rank === 14).length;
+        const queens = hand.filter((c) => c.kind === "suit" && c.rank === 13).length;
+        const hasPetit = trumps.some((c) => c.val === 1);
+        const has21 = trumps.some((c) => c.val === 21);
+        const hasExcuse = hand.some((c) => c.kind === "excuse");
+        const score = trumps.length * 1.2 + bouts * 2.2 + kings * 1.4 + queens * 0.7 + (has21 ? 1.5 : 0);
+        return {
+          trumpsCount: trumps.length,
+          bouts,
+          kings,
+          hasPetit,
+          has21,
+          hasExcuse,
+          score
+        };
+      }
+
+      function deal(announceVoice = true) {
+        clearAll();
+        g.dealer = (g.dealer + 1) % g.count;
+        g.phase = "bidding";
+        g.bids = 0;
+        g.highest = null;
+        g.chelemAnnounced = false;
+        g.contractValidated = false;
+        g.chien = [];
+        g.chienRevealed = false;
+        g.ecart = [];
+        g.trick = [];
+        g.trickNum = 0;
+        g.lastTrick = [];
+        g.lastWinner = "";
+        g.petitAuBoutWinnerIdx = null;
+        g.excuseAuBoutChelemWinnerIdx = null;
+        g.logs = [];
+
+        g.players = [{
+          idx: 0,
+          name: "Fredolo",
+          roleLabel: "Créateur et Administrateur",
+          human: true,
+          style: "Créateur & Admin FFT",
+          rank,
+          cumul: tournamentCumul,
+          hand: [],
+          initialHand: [],
+          won: [],
+          spoken: false,
+          passed: false,
+          bid: "",
+          playQualityPoints: 0,
+          playMovesCount: 0
+        }];
+        for (let i = 0; i < g.count - 1; i++) {
+          const b = FFT_BOTS[i];
+          g.players.push({
+            idx: i + 1,
+            name: b.name,
+            roleLabel: b.style,
+            human: false,
+            style: b.style,
+            rank: savedBotRanks[i] ?? b.baseRank,
+            cumul: savedBotCumuls[i] ?? 0,
+            hand: [],
+            initialHand: [],
+            won: [],
+            spoken: false,
+            passed: false,
+            bid: "",
+            playQualityPoints: 0,
+            playMovesCount: 0
+          });
+        }
+
+        const d = shuf(deck());
+        const cSize = g.count === 5 ? 3 : 6;
+        g.chien = d.splice(0, cSize);
+        let k = 0;
+        while (d.length) {
+          g.players[k % g.count].hand.push(d.shift());
+          k++;
+        }
+        g.players.forEach((p) => {
+          p.hand = sortH(p.hand);
+          p.initialHand = p.hand.slice();
+        });
+        g.turn = (g.dealer + 1) % g.count;
+        addLog(`Donne FFT à ${g.count} joueurs (Manche ${tournoiState.manche}/${TOTAL_MANCHES} • Partie ${tournoiState.partieDansManche}/${PARTIES_PAR_MANCHE}).`);
+        if (announceVoice) say(`Nouvelle donne à ${g.count} joueurs.`, 523);
+        render();
+        loop();
+      }
+
+      function everyoneChose() {
+        return g.players.every((p) => p.spoken);
+      }
+
+      function bidsOver() {
+        if (!everyoneChose()) return false;
+        if (!g.highest) return true;
+        const rem = g.players.filter((p) => !p.passed);
+        return rem.length <= 1 || g.bids >= g.count * 2;
+      }
+
+      function nextBidder() {
+        for (let s = 1; s <= g.count; s++) {
+          const idx = (g.turn + s) % g.count;
+          if (!g.players[idx].passed) return idx;
+        }
+        return g.turn;
+      }
+
+      function setBid(pIdx, bid) {
+        const p = g.players[pIdx];
+        p.spoken = true;
+        g.bids++;
+        if (!bid) {
+          p.passed = true;
+          p.bid = "Passe";
+          addLog(`${p.name} passe.`);
+          say(`${p.name} passe.`, 330);
+        } else {
+          p.bid = `${bid.name} (×${bid.mult})${g.chelemAnnounced ? " + Chelem" : ""}`;
+          g.highest = { idx: pIdx, mult: bid.mult, name: bid.name };
+          addLog(`${p.name} choisit ${bid.name} (×${bid.mult})${g.chelemAnnounced ? " avec Chelem" : ""}.`);
+          say(`${p.name} annonce ${bid.name}${g.chelemAnnounced ? " et chelem" : ""}.`, 659);
+        }
+      }
+
+      function aiBid(p) {
+        const st = evaluateInitialHandStrength(p.hand);
+        let sc = st.score;
+        if (g.diff === "debutant") sc -= 2.4;
+        if (g.diff === "expert") sc += 0.8;
+        const cur = g.highest ? g.highest.mult : 0;
+        const list = [
+          { mult: 1, name: "Prise", min: 7.2 },
+          { mult: 2, name: "Garde", min: 10.0 },
+          { mult: 4, name: "Garde sans", min: 13.5 },
+          { mult: 6, name: "Garde contre", min: 16.2 }
+        ].filter((x) => x.mult > cur && sc >= x.min);
+        return list.length ? list[list.length - 1] : null;
+      }
+
+      function startFastPlayPhase() {
+        g.phase = "playing";
+        g.turn = g.highest.idx;
+        render();
+        wait(loop, PLAY_STEP_MS);
+      }
+
+      function finishBids() {
+        if (!everyoneChose()) return;
+        if (!g.highest) {
+          addLog("Tous les joueurs ont passé : nouvelle donne.");
+          say("Tout le monde a passé, nouvelle donne.", 392);
+          render();
+          wait(() => deal(false), 900);
+          return;
+        }
+
+        g.contractValidated = true;
+        const taker = g.players[g.highest.idx];
+        const mult = g.highest.mult;
+
+        if (mult === 4 || mult === 6) {
+          g.chienRevealed = false;
+          addLog(`Contrat ${g.highest.name} (×${mult}) validé : chien caché. Rythme accéléré.`);
+          say(`${taker.name} annonce ${g.highest.name}. Le chien reste caché.`, 740);
+          startFastPlayPhase();
+          return;
+        }
+
+        const visibleSec = Math.round(CHIEN_VISIBLE_MS / 1000);
+        addLog(`Tous ont choisi : ${taker.name} prend ${g.highest.name} (×${mult}). Chien affiché max ${visibleSec}s (fermable à tout moment).`);
+        say(`${taker.name} prend ${g.highest.name}. Voici le chien.`, 784);
+        g.phase = "chien_reveal";
+        g.chienRevealed = true;
+        chienUntil = Date.now() + CHIEN_VISIBLE_MS;
+        render();
+
+        chienTicker = setInterval(() => {
+          const rem = Math.max(0, Math.ceil((chienUntil - Date.now()) / 1000));
+          const tEl = document.getElementById("c-timer");
+          if (tEl && g.chienRevealed) {
+            tEl.style.display = "inline-block";
+            tEl.textContent = `${rem}s`;
+          }
+          if (Date.now() >= chienUntil) {
+            stopChienTimer();
+            afterChien();
+          }
+        }, 200);
+      }
+
+      function closeChienEarly() {
+        if (g.phase !== "chien_reveal" || !g.chienRevealed) return;
+        stopChienTimer();
+        addLog("Visibilité du chien fermée manuellement.");
+        afterChien();
+      }
+
+      function chooseSmartBotEcart(hand, need) {
+        const scored = hand.map((c) => {
+          let penalty = 0;
+          if (c.bout) penalty += 1000;
+          if (c.kind === "atout") penalty += 120 + c.val * 3;
+          if (c.kind === "suit" && c.rank === 14) penalty += 80;
+          if (c.kind === "suit" && c.rank === 13) penalty += 35;
+          penalty += c.pts * 4;
+          return { card: c, penalty };
+        });
+        scored.sort((a, b) => a.penalty - b.penalty);
+        return scored.slice(0, need).map((x) => x.card);
+      }
+
+      function afterChien() {
+        g.chienRevealed = false;
+        stopChienTimer();
+        const taker = g.players[g.highest.idx];
+        const need = g.chien.length;
+        taker.hand = sortH(taker.hand.concat(g.chien));
+        g.chien = [];
+        g.ecart = [];
+        if (taker.human) {
+          g.phase = "ecart";
+          g.turn = taker.idx;
+          addLog(`Écartez ${need} cartes (sans bouts ni atouts).`);
+          say(`Choisissez ${need} cartes à écarter.`, 523);
+          render();
+        } else {
+          const disc = chooseSmartBotEcart(taker.hand, need);
+          const ids = new Set(disc.map((c) => c.id));
+          taker.hand = sortH(taker.hand.filter((c) => !ids.has(c.id)));
+          taker.won = taker.won.concat(disc);
+          addLog(`${taker.name} fait son écart. Partie lancée à rythme accéléré.`);
+          startFastPlayPhase();
+        }
+      }
+
+      function legalCards(p) {
+        if (!p.hand.length) return [];
+        if (!g.trick.length) return p.hand.slice();
+        const leadPlay = g.trick.find((t) => t.card.kind !== "excuse");
+        if (!leadPlay) return p.hand.slice();
+        const lead = leadPlay.card;
+        const excuse = p.hand.find((c) => c.kind === "excuse");
+        const rest = p.hand.filter((c) => c.kind !== "excuse");
+        let ok = [];
+        if (lead.kind === "suit") {
+          const same = rest.filter((c) => c.kind === "suit" && c.suit === lead.suit);
+          if (same.length) ok = same;
+          else {
+            const tr = rest.filter((c) => c.kind === "atout");
+            if (tr.length) {
+              const mx = g.trick.filter((t) => t.card.kind === "atout").reduce((m, t) => Math.max(m, t.card.val), 0);
+              const hi = tr.filter((c) => c.val > mx);
+              ok = hi.length ? hi : tr;
+            } else ok = rest;
+          }
+        } else if (lead.kind === "atout") {
+          const tr = rest.filter((c) => c.kind === "atout");
+          if (tr.length) {
+            const mx = g.trick.filter((t) => t.card.kind === "atout").reduce((m, t) => Math.max(m, t.card.val), 0);
+            const hi = tr.filter((c) => c.val > mx);
+            ok = hi.length ? hi : tr;
+          } else ok = rest;
+        } else ok = rest;
+        if (excuse && !ok.includes(excuse)) ok.push(excuse);
+        return ok.length ? ok : p.hand.slice();
+      }
+
+      function currentTrickWinnerIdx(trickArr) {
+        const nonEx = trickArr.filter((t) => t.card.kind !== "excuse");
+        if (!nonEx.length) return trickArr[0] ? trickArr[0].pIdx : null;
+        const tr = nonEx.filter((t) => t.card.kind === "atout");
+        if (tr.length) {
+          tr.sort((a, b) => b.card.val - a.card.val);
+          return tr[0].pIdx;
+        }
+        const lead = nonEx[0].card;
+        const same = nonEx.filter((t) => t.card.kind === "suit" && t.card.suit === lead.suit);
+        same.sort((a, b) => b.card.rank - a.card.rank);
+        return same[0].pIdx;
+      }
+
+      function scoreMoveQuality(p, card, trickBefore) {
+        const takerIdx = g.highest ? g.highest.idx : 0;
+        const isTaker = p.idx === takerIdx;
+        const curWin = currentTrickWinnerIdx(trickBefore);
+        const curWinIsAlly = curWin !== null && ((isTaker && curWin === takerIdx) || (!isTaker && curWin !== takerIdx));
+
+        let q = 0;
+        if (card.kind === "excuse") {
+          if (g.chelemAnnounced && g.trickNum >= 17) {
+            q += 3.5;
+          } else if (!isTaker && g.trickNum >= 16 && !g.chelemAnnounced) {
+            q -= 3;
+          } else {
+            q += 1;
+          }
+        } else if (card.kind === "atout") {
+          if (card.val === 1) {
+            if (g.trickNum >= 16 && (!curWinIsAlly || trickBefore.length === g.count - 1)) q += 4;
+            else if (curWinIsAlly) q -= 2;
+          } else if (curWinIsAlly && !isTaker) {
+            q -= 2;
+          } else {
+            q += 1.5;
+          }
+        } else {
+          if (curWinIsAlly && card.pts >= 3.5) {
+            q += 2.5;
+          } else if (!curWinIsAlly && card.pts >= 3.5 && trickBefore.length < g.count - 1) {
+            q -= 1.5;
+          } else if (card.rank <= 6) {
+            q += 1;
+          }
+        }
+        return q;
+      }
+
+      function chooseSmartBotCard(p) {
+        const legal = legalCards(p);
+        if (legal.length === 1) return legal[0];
+        const takerIdx = g.highest ? g.highest.idx : 0;
+        const isTaker = p.idx === takerIdx;
+        const curWin = currentTrickWinnerIdx(g.trick);
+        const curWinIsAlly = curWin !== null && ((isTaker && curWin === takerIdx) || (!isTaker && curWin !== takerIdx));
+
+        const ranked = legal.map((c) => {
+          let s = scoreMoveQuality(p, c, g.trick);
+          if (c.kind === "excuse" && g.chelemAnnounced && g.trickNum === 17) {
+            s += 5.0;
+          }
+          if (!isTaker) {
+            if (curWin === takerIdx && c.kind === "atout" && c.val !== 1) {
+              s += 3.5;
+            }
+            if (curWinIsAlly && c.kind === "atout" && c.val > 10) {
+              s -= 4.0;
+            }
+            if (curWinIsAlly && c.pts >= 3.5) {
+              s += 3.0;
+            }
+          } else {
+            if (c.kind === "atout" && c.val === 1 && g.trickNum < 16) {
+              s -= 2.0;
+            }
+          }
+          if (g.diff === "debutant") s += (Math.random() - 0.5) * 4;
+          return { c, s };
+        });
+
+        ranked.sort((a, b) => b.s - a.s);
+        return ranked[0].c;
+      }
+
+      function playOne(pIdx, cardId) {
+        if (g.phase !== "playing" || g.turn !== pIdx) return;
+        const p = g.players[pIdx];
+        const card = legalCards(p).find((c) => c.id === cardId);
+        if (!card) return;
+
+        p.playQualityPoints += scoreMoveQuality(p, card, g.trick);
+        p.playMovesCount += 1;
+
+        p.hand = p.hand.filter((c) => c.id !== cardId);
+        g.trick.push({ pIdx, card });
+        soundCard();
+        addLog(`${p.name} pose ${card.lbl}${card.sym || ""}.`);
+        if (g.trick.length < g.count) {
+          g.turn = (pIdx + 1) % g.count;
+          render();
+          wait(loop, PLAY_STEP_MS);
+        } else {
+          render();
+          wait(endTrick, TRICK_END_MS);
+        }
+      }
+
+      function endTrick() {
+        const trickSnapshot = g.trick.slice(0, g.count);
+        const winIdx = currentTrickWinnerIdx(trickSnapshot);
+        const winP = g.players[winIdx];
+        g.trickNum++;
+        winP.won = winP.won.concat(trickSnapshot.map((t) => t.card));
+
+        let voiceAnnouncement = "";
+        if (g.trickNum === 18) {
+          const petitPlayed = trickSnapshot.find((t) => t.card.kind === "atout" && t.card.val === 1);
+          const excusePlayed = trickSnapshot.find((t) => t.card.kind === "excuse");
+          if (excusePlayed && g.chelemAnnounced) {
+            g.excuseAuBoutChelemWinnerIdx = winIdx;
+            const campLabel = winIdx === g.highest.idx ? "le camp du preneur" : "la défense";
+            voiceAnnouncement = `Chelem annoncé : l'Excuse est amenée au bout au 18e pli par ${winP.name} pour ${campLabel} !`;
+          } else if (petitPlayed) {
+            g.petitAuBoutWinnerIdx = winIdx;
+            const campLabel = winIdx === g.highest.idx ? "le camp du preneur" : "la défense";
+            voiceAnnouncement = `Le Petit au bout est remporté au 18e pli par ${winP.name} pour ${campLabel} !`;
+          }
+        }
+
+        g.lastTrick = trickSnapshot;
+        g.lastWinner = `Dernier pli : ${winP.name}`;
+        g.trick = [];
+        g.turn = winIdx;
+        soundTrick();
+        addLog(`Pli ${g.trickNum} gagné par ${winP.name}.`);
+
+        if (voiceAnnouncement) {
+          addLog(voiceAnnouncement);
+          say(voiceAnnouncement, 880, () => {
+            if (g.trickNum >= 18) finishPartie();
+            else {
+              render();
+              wait(loop, PLAY_STEP_MS);
+            }
+          });
+          render();
+          return;
+        }
+
+        if (g.trickNum >= 18) {
+          finishPartie();
+        } else {
+          render();
+          wait(loop, PLAY_STEP_MS);
+        }
+      }
+
+      function computePartyPoints(mult, takerWon, diff, petitAuBoutWinnerIdx, takerIdx, chelemAllTricks) {
+        const base = (25 + Math.abs(diff)) * mult;
+        let petitPrime = 0;
+        if (petitAuBoutWinnerIdx !== null) {
+          petitPrime = petitAuBoutWinnerIdx === takerIdx ? 10 * mult : -10 * mult;
+        }
+        let chelemPrime = 0;
+        if (g.chelemAnnounced) {
+          chelemPrime = chelemAllTricks ? 400 : -200;
+        } else if (chelemAllTricks) {
+          chelemPrime = 200;
+        }
+        const unit = (takerWon ? base : -base) + petitPrime + chelemPrime;
+        return { unit, base, petitPrime, chelemPrime };
+      }
+
+      function evaluatePlayerPlayLabel(player, wonSide, takerPts, target) {
+        const init = evaluateInitialHandStrength(player.initialHand || player.hand);
+        const avgMove = player.playMovesCount > 0 ? player.playQualityPoints / player.playMovesCount : 0;
+        const difficultyBonus = init.score < 7 ? 1.2 : init.score < 10 ? 0.5 : 0;
+        const outcomeBonus = wonSide ? 1.0 : -0.3;
+        const score = avgMove * 1.6 + difficultyBonus + outcomeBonus;
+
+        if (score >= 1.6) {
+          return {
+            label: "très bien joué",
+            reason: `main initiale (${init.trumpsCount} atouts, ${init.bouts} bout(s)) bien exploitée`
+          };
+        }
+        if (score >= 0.1) {
+          return {
+            label: "moyennement bien joué",
+            reason: wonSide ? `contrat tenu (${takerPts}/${target} pts)` : `partie serrée malgré la défaite (${takerPts}/${target} pts)`
+          };
+        }
+        return {
+          label: "mal joué",
+          reason: `pertes de points ou coups imprudents (${takerPts}/${target} pts)`
+        };
+      }
+
+      function getTournoiRanking() {
+        const allNames = ["Fredolo", ...FFT_BOTS.map((b) => b.name)];
+        return allNames.map((name) => {
+          const mScores = tournoiState.scoresByPlayer[name] || [0, 0, 0];
+          const m1 = mScores[0] || 0;
+          const m2 = mScores[1] || 0;
+          const m3 = mScores[2] || 0;
+          const total = m1 + m2 + m3;
+          return { name, m1, m2, m3, total };
+        }).sort((a, b) => b.total - a.total);
+      }
+
+      function finishPartie() {
+        g.phase = "done";
+        g.trick = [];
+        const takerIdx = g.highest.idx;
+        const taker = g.players[takerIdx];
+        const mult = g.highest.mult;
+
+        let takerCards = taker.won.slice();
+        let defCards = [];
+        g.players.forEach((p) => {
+          if (p.idx !== takerIdx) defCards = defCards.concat(p.won);
+        });
+
+        if (mult === 4 && g.chien.length) {
+          takerCards = takerCards.concat(g.chien);
+        } else if (mult === 6 && g.chien.length) {
+          defCards = defCards.concat(g.chien);
+        }
+
+        const bouts = Math.min(3, takerCards.filter((c) => c.bout).length);
+        const target = bouts >= 3 ? 36 : bouts === 2 ? 41 : bouts === 1 ? 51 : 56;
+        const takerPts = Math.floor(takerCards.reduce((s, c) => s + c.pts, 0) + 0.5);
+        const diff = takerPts - target;
+        const takerWon = takerPts >= target;
+        const chelemAllTricks = takerPts === 91;
+
+        const partyCalc = computePartyPoints(mult, takerWon, diff, g.petitAuBoutWinnerIdx, takerIdx, chelemAllTricks);
+        const takerPartyScore = partyCalc.unit * (g.count - 1);
+        const defPartyScore = -partyCalc.unit;
+
+        const fredWonSide = takerIdx === 0 ? takerWon : !takerWon;
+        const fredPartyScore = takerIdx === 0 ? takerPartyScore : defPartyScore;
+        tournamentCumul += fredPartyScore;
+
+        // Mise à jour des scores de la manche en cours (3 manches de 8 parties)
+        const mancheIdx = Math.max(0, Math.min(TOTAL_MANCHES - 1, tournoiState.manche - 1));
+        g.players.forEach((p) => {
+          const pScore = p.idx === takerIdx ? takerPartyScore : defPartyScore;
+          if (!tournoiState.scoresByPlayer[p.name]) {
+            tournoiState.scoresByPlayer[p.name] = [0, 0, 0];
+          }
+          tournoiState.scoresByPlayer[p.name][mancheIdx] = (tournoiState.scoresByPlayer[p.name][mancheIdx] || 0) + pScore;
+        });
+
+        tournoiState.completedParties = Math.min(TOTAL_MANCHES * PARTIES_PAR_MANCHE, tournoiState.completedParties + 1);
+        if (tournoiState.completedParties >= TOTAL_MANCHES * PARTIES_PAR_MANCHE) {
+          tournoiState.finished = true;
+          tournoiState.manche = TOTAL_MANCHES;
+          tournoiState.partieDansManche = PARTIES_PAR_MANCHE;
+        } else {
+          tournoiState.manche = Math.floor(tournoiState.completedParties / PARTIES_PAR_MANCHE) + 1;
+          tournoiState.partieDansManche = (tournoiState.completedParties % PARTIES_PAR_MANCHE) + 1;
+        }
+
+        const prevRank = rank;
+        const prevRankInfo = getRankInfo(prevRank);
+
+        if (fredWonSide) {
+          const rankGain = 7 + mult * 2;
+          rank = Math.min(100, rank + rankGain);
+          xp += 65 + mult * 15;
+          while (rank < 100 && xp >= 100) {
+            xp -= 100;
+            rank += 1;
+          }
+          rank = Math.min(100, rank);
+          soundWin();
+        } else {
+          xp = Math.max(0, xp - 15);
+          soundLoss();
+        }
+        g.players[0].rank = rank;
+        g.players[0].cumul = tournamentCumul;
+        const newRankInfo = getRankInfo(rank);
+
+        g.players.forEach((p, idx) => {
+          if (idx === 0) return;
+          const pPartyScore = idx === takerIdx ? takerPartyScore : defPartyScore;
+          p.cumul = (typeof p.cumul === "number" ? p.cumul : 0) + pPartyScore;
+          const botWonSide = idx === takerIdx ? takerWon : !takerWon;
+          if (botWonSide) {
+            p.rank = Math.min(100, p.rank + 5 + mult);
+          } else {
+            p.rank = Math.max(0, p.rank);
+          }
+        });
+        savedBotRanks = g.players.slice(1).map((p) => p.rank);
+        savedBotCumuls = g.players.slice(1).map((p) => p.cumul);
+
+        const playEval = evaluatePlayerPlayLabel(g.players[0], fredWonSide, takerPts, target);
+        const statusWord = takerWon ? "CONTRAT RÉALISÉ" : "CONTRAT CHUTÉ";
+        const scoreSigned = `${fredPartyScore >= 0 ? "+" : ""}${fredPartyScore} pts`;
+        const cumulSigned = `${tournamentCumul >= 0 ? "+" : ""}${tournamentCumul} pts`;
+        const chelemNote = g.excuseAuBoutChelemWinnerIdx !== null
+          ? ` • Excuse au bout (Chelem) : ${g.players[g.excuseAuBoutChelemWinnerIdx].name}`
+          : g.petitAuBoutWinnerIdx !== null
+          ? ` • Petit au bout : ${g.players[g.petitAuBoutWinnerIdx].name}`
+          : "";
+
+        const detailExplanation = `Détail calcul : Preneur ${taker.name} (${g.highest.name} ×${mult}) a marqué ${takerPts} pts pour un objectif de ${target} pts (${bouts} bout(s), écart ${diff >= 0 ? "+" : ""}${diff} pts). Base = (25 + ${Math.abs(diff)}) × ${mult} = ${partyCalc.base} pts ; prime/pénalité Petit au bout = ${partyCalc.petitPrime >= 0 ? "+" : ""}${partyCalc.petitPrime} pts ; Chelem = ${partyCalc.chelemPrime >= 0 ? "+" : ""}${partyCalc.chelemPrime} pts → Unité = ${partyCalc.unit >= 0 ? "+" : ""}${partyCalc.unit} pts (Preneur ${takerPartyScore >= 0 ? "+" : ""}${takerPartyScore} pts, chaque défenseur ${defPartyScore >= 0 ? "+" : ""}${defPartyScore} pts).`;
+
+        lastPartyDetailText = detailExplanation;
+        lastPartyScoreBanner = `Partie : ${scoreSigned} • Cumul : ${cumulSigned} • ${statusWord}${chelemNote} • Jeu de Fredolo : ${playEval.label}.`;
+
+        saveState();
+
+        const playerRows = g.players.map((p) => {
+          const ri = getRankInfo(p.rank);
+          const pWon = p.idx === takerIdx ? takerWon : !takerWon;
+          const pPartyScore = p.idx === takerIdx ? takerPartyScore : defPartyScore;
+          const ev = evaluatePlayerPlayLabel(p, pWon, takerPts, target);
+          return `<tr>
+            <td><strong>${p.name}</strong>${p.human ? " (Créateur & Admin)" : ""}</td>
+            <td>${pPartyScore >= 0 ? "+" : ""}${pPartyScore} pts</td>
+            <td><strong>${p.cumul >= 0 ? "+" : ""}${p.cumul} pts</strong></td>
+            <td><strong>${ri.name}</strong> (${p.rank}/100)</td>
+            <td>${ev.label}</td>
+          </tr>`;
+        }).join("");
+
+        addLog(lastPartyScoreBanner);
+        addLog(detailExplanation);
+        render();
+
+        document.getElementById("end-title").textContent = `Fin de partie — ${statusWord} (${scoreSigned} | Cumul ${cumulSigned})`;
+        document.getElementById("end-body").innerHTML = `
+          <p><strong>Score de la partie :</strong> <strong>${scoreSigned}</strong> • <strong>Cumul Fredolo :</strong> <strong>${cumulSigned}</strong> • <strong>${statusWord}</strong> (${g.highest.name} ×${mult})</p>
+          <p style="margin-top:4px;">${detailExplanation}</p>
+          <p style="margin-top:4px;">Évolution rang Fredolo (sauvegardé auto) : <strong>${prevRankInfo.name} (${prevRank}/100) → ${newRankInfo.name} (${rank}/100)</strong> • Trophée : <strong>${newRankInfo.trophy}</strong></p>
+          <p style="margin-top:4px;">Appréciation du jeu de Fredolo : <strong>${playEval.label}</strong> (${playEval.reason}).</p>
+          <table>
+            <thead>
+              <tr>
+                <th>Joueur</th>
+                <th>Score Partie</th>
+                <th>Cumul</th>
+                <th>Rang Actuel</th>
+                <th>Qualité de jeu</th>
+              </tr>
+            </thead>
+            <tbody>${playerRows}</tbody>
+          </table>
+        `;
+        document.getElementById("end-modal").classList.add("open");
+
+        const voiceSummary = `${statusWord === "CONTRAT RÉALISÉ" ? "Contrat réalisé" : "Contrat chuté"}. Score de la partie : ${fredPartyScore >= 0 ? "plus" : "moins"} ${Math.abs(fredPartyScore)} points. Cumul : ${tournamentCumul >= 0 ? "plus" : "moins"} ${Math.abs(tournamentCumul)} points. Vous avez ${playEval.label}.`;
+        say(voiceSummary);
+      }
+
+      function loop() {
+        if (g.phase === "bidding") {
+          if (bidsOver()) { finishBids(); return; }
+          const p = g.players[g.turn];
+          if (p.passed && p.spoken) { g.turn = nextBidder(); render(); wait(loop, 450); return; }
+          if (!p.human) {
+            wait(() => {
+              if (g.phase !== "bidding") return;
+              setBid(p.idx, aiBid(p));
+              if (bidsOver()) finishBids();
+              else { g.turn = nextBidder(); render(); wait(loop, 550); }
+            }, 600);
+          } else render();
+        } else if (g.phase === "playing") {
+          const p = g.players[g.turn];
+          if (!p.human) {
+            wait(() => {
+              if (g.phase !== "playing" || g.turn !== p.idx) return;
+              const c = chooseSmartBotCard(p);
+              if (c) playOne(p.idx, c.id);
+            }, PLAY_STEP_MS);
+          } else render();
+        }
+      }
+
+      function cardEl(c, opts = {}) {
+        const el = document.createElement("div");
+        if (opts.back || !c) {
+          el.className = "card back";
+          el.textContent = "TAROT";
+          return el;
+        }
+        el.className = `card face ${c.red ? "red" : ""} ${c.kind === "atout" ? "atout" : ""} ${c.kind === "excuse" ? "excuse" : ""} ${opts.play ? "play" : ""} ${opts.sel ? "sel" : ""}`;
+        const mid = c.kind === "suit" ? c.sym : c.kind === "excuse" ? "★" : String(c.val);
+        el.innerHTML = `<span>${c.lbl}${c.sym || ""}</span><div style="text-align:center;font-size:1.35rem;line-height:1.1;">${mid}</div><span>${c.pts}p</span>`;
+        if (opts.onClick) el.addEventListener("click", opts.onClick);
+        return el;
+      }
+
+      function playedCardSlotEl(playerName, card) {
+        const slot = document.createElement("div");
+        slot.className = "played-slot";
+        const lbl = document.createElement("div");
+        lbl.className = "played-name";
+        lbl.textContent = playerName;
+        slot.appendChild(lbl);
+        slot.appendChild(cardEl(card));
+        return slot;
+      }
+
+      function renderTournoiTab() {
+        const ranking = getTournoiRanking();
+        const tHeader = document.getElementById("tournoi-header");
+        const tStatus = document.getElementById("tournoi-status");
+        const tPodium = document.getElementById("tournoi-podium");
+        const tWrap = document.getElementById("tournoi-table-wrap");
+
+        tHeader.textContent = `🏆 Tournoi FFT — 3 Manches de 8 Parties (${tournoiState.completedParties}/${TOTAL_MANCHES * PARTIES_PAR_MANCHE} jouées)`;
+        tStatus.textContent = tournoiState.finished
+          ? `Tournoi terminé (24/24 parties jouées) — Classement final et trophées attribués !`
+          : `Manche ${tournoiState.manche}/${TOTAL_MANCHES} • Partie ${tournoiState.partieDansManche}/${PARTIES_PAR_MANCHE} en cours • Cumul additionné sur les 3 manches.`;
+
+        const medals = [
+          { badge: "🥇 1er — Vainqueur du Tournoi", trophy: "🏆 Trophée d'Or du Vainqueur" },
+          { badge: "🥈 2e — Vice-Champion", trophy: "🥈 Trophée d'Argent du 2e" },
+          { badge: "🥉 3e — Troisième Place", trophy: "🥉 Trophée de Bronze du 3e" }
+        ];
+
+        tPodium.innerHTML = ranking.slice(0, 3).map((entry, idx) => {
+          const m = medals[idx];
+          const totSigned = `${entry.total >= 0 ? "+" : ""}${entry.total} pts`;
+          return `
+            <div class="podium-card">
+              <div style="font-size:0.95rem;font-weight:900;color:#ffd966;">${m.badge}</div>
+              <div style="font-size:1.1rem;font-weight:900;margin-top:4px;">${entry.name}</div>
+              <div style="font-size:0.9rem;color:#86efac;font-weight:700;margin-top:4px;">${m.trophy}</div>
+              <div style="font-size:1rem;font-weight:800;color:#fef08a;margin-top:6px;">Cumul : ${totSigned}</div>
+            </div>
+          `;
+        }).join("");
+
+        const rowsHtml = ranking.map((entry, idx) => {
+          const placeLabel = idx === 0 ? "🥇 1er" : idx === 1 ? "🥈 2e" : idx === 2 ? "🥉 3e" : `${idx + 1}e`;
+          const trophyLabel = idx === 0 ? "🏆 Vainqueur" : idx === 1 ? "🥈 2e Trophée" : idx === 2 ? "🥉 3e Trophée" : "—";
+          return `
+            <tr>
+              <td><strong>${placeLabel}</strong></td>
+              <td><strong>${entry.name}</strong></td>
+              <td>${entry.m1 >= 0 ? "+" : ""}${entry.m1}</td>
+              <td>${entry.m2 >= 0 ? "+" : ""}${entry.m2}</td>
+              <td>${entry.m3 >= 0 ? "+" : ""}${entry.m3}</td>
+              <td><strong>${entry.total >= 0 ? "+" : ""}${entry.total} pts</strong></td>
+              <td>${trophyLabel}</td>
+            </tr>
+          `;
+        }).join("");
+
+        tWrap.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>Place</th>
+                <th>Joueur</th>
+                <th>Manche 1 (8p)</th>
+                <th>Manche 2 (8p)</th>
+                <th>Manche 3 (8p)</th>
+                <th>Cumul Total</th>
+                <th>Trophée</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        `;
+      }
+
+      function render() {
+        document.getElementById("view-table").style.display = activeTab === "table" ? "flex" : "none";
+        document.getElementById("view-tournoi").style.display = activeTab === "tournoi" ? "flex" : "none";
+        document.getElementById("tab-table").className = activeTab === "table" ? "gold tab-btn" : "dark tab-btn";
+        document.getElementById("tab-tournoi").className = activeTab === "tournoi" ? "gold tab-btn" : "dark tab-btn";
+
+        const fredRank = getRankInfo(rank);
+        const cumulSigned = `${tournamentCumul >= 0 ? "+" : ""}${tournamentCumul}`;
+        document.getElementById("info").textContent = `Créateur : Fredolo (Créateur et Administrateur) • Manche ${tournoiState.manche}/${TOTAL_MANCHES} (Partie ${tournoiState.partieDansManche}/${PARTIES_PAR_MANCHE}) • ${g.count} Joueurs • Mode : ${g.diff}`;
+        document.getElementById("table-status").textContent = `Phase : ${g.phase} • Pli ${g.trickNum}/18 • Manche ${tournoiState.manche}/3 (${tournoiState.partieDansManche}/8) • Cumul Fredolo : ${cumulSigned} pts`;
+        document.getElementById("t-count").textContent = `${g.trickNum}/18`;
+
+        document.getElementById("b-deb").className = g.diff === "debutant" ? "gold" : "dark";
+        document.getElementById("b-int").className = g.diff === "intermediaire" ? "gold" : "dark";
+        document.getElementById("b-exp").className = g.diff === "expert" ? "gold" : "dark";
+        document.getElementById("b-4p").className = g.count === 4 ? "gold" : "dark";
+        document.getElementById("b-5p").className = g.count === 5 ? "gold" : "dark";
+        document.getElementById("b-voice").textContent = voiceOn ? "🗣️ Voix ON" : "🔇 Voix OFF";
+        document.getElementById("b-voice").className = voiceOn ? "green" : "dark";
+
+        const pg = document.getElementById("players");
+        pg.innerHTML = "";
+        g.players.forEach((p) => {
+          const ri = getRankInfo(p.rank);
+          const d = document.createElement("div");
+          d.className = `pcard ${g.turn === p.idx && g.phase !== "done" ? "turn" : ""}`;
+          const roleBadge = p.human ? `<div style="font-size:0.78rem;font-weight:800;color:#fca5a5;">CRÉATEUR ET ADMINISTRATEUR</div>` : `<div style="font-size:0.74rem;color:#a7c4b5;">${p.style}</div>`;
+          const pCumulSigned = `${p.cumul >= 0 ? "+" : ""}${p.cumul}`;
+          d.innerHTML = `
+            <div style="font-size:1rem;font-weight:900;">${p.name}</div>
+            ${roleBadge}
+            <div class="rank-big">${ri.name} (Rang ${p.rank}/100)</div>
+            <div class="trophy-big">${ri.trophy}</div>
+            <div style="font-size:0.82rem;font-weight:700;color:#fef08a;margin-top:4px;">Cumul : ${pCumulSigned} pts</div>
+            <div style="font-size:0.78rem;color:#ffd966;margin-top:3px;">${p.bid || `${p.hand.length} cartes`}</div>
+          `;
+          pg.appendChild(d);
+        });
+
+        const cc = document.getElementById("c-cards");
+        const cn = document.getElementById("c-note");
+        const closeChienBtn = document.getElementById("b-close-chien");
+        cc.innerHTML = "";
+        const cSize = g.count === 5 ? 3 : 6;
+        document.getElementById("c-title").textContent = `CHIEN (${cSize})`;
+
+        const mult = g.highest ? g.highest.mult : 0;
+        const isSansOuContre = mult === 4 || mult === 6;
+        const canShowChien = g.contractValidated && everyoneChose() && g.highest && !isSansOuContre && g.phase === "chien_reveal" && g.chienRevealed;
+
+        if (closeChienBtn) {
+          closeChienBtn.style.display = canShowChien ? "inline-block" : "none";
+        }
+
+        if (isSansOuContre && g.contractValidated) {
+          g.chien.forEach(() => cc.appendChild(cardEl(null, { back: true })));
+          cn.textContent = mult === 4 ? "Garde sans : chien caché, points au preneur." : "Garde contre : chien caché, points à la défense.";
+        } else if (!g.chien.length) {
+          cn.textContent = "Chien intégré au jeu du preneur.";
+        } else if (canShowChien) {
+          g.chien.slice(0, cSize).forEach((c) => cc.appendChild(cardEl(c)));
+          cn.textContent = `Chien visible (${g.players[g.highest.idx].name} a pris) — cliquez sur « Fermer le chien » quand vous êtes prêt.`;
+        } else {
+          g.chien.forEach(() => cc.appendChild(cardEl(null, { back: true })));
+          cn.textContent = "Caché : apparaît uniquement après que chacun (bots et vous) a choisi passer ou prendre.";
+        }
+
+        const tc = document.getElementById("t-cards");
+        tc.innerHTML = "";
+        if (g.phase !== "done") {
+          g.trick.slice(0, g.count).forEach((t) => {
+            const pName = g.players[t.pIdx] ? g.players[t.pIdx].name : `Joueur ${t.pIdx + 1}`;
+            tc.appendChild(playedCardSlotEl(pName, t.card));
+          });
+        }
+
+        const lc = document.getElementById("l-cards");
+        lc.innerHTML = "";
+        document.getElementById("l-title").textContent = g.lastWinner || "DERNIER PLI";
+        g.lastTrick.slice(0, g.count).forEach((t) => {
+          const pName = g.players[t.pIdx] ? g.players[t.pIdx].name : `Joueur ${t.pIdx + 1}`;
+          lc.appendChild(playedCardSlotEl(pName, t.card));
+        });
+
+        const ab = document.getElementById("act-btns");
+        const al = document.getElementById("act-label");
+        ab.innerHTML = "";
+        if (g.phase === "bidding") {
+          const myT = g.turn === 0 && !g.players[0].passed;
+          al.textContent = myT ? "Fredolo (Créateur et Administrateur), choisissez de prendre ou passer :" : "Choix des joueurs en cours...";
+          const cur = g.highest ? g.highest.mult : 0;
+          CONTRACTS.forEach((c) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "gold";
+            b.textContent = `${c.name} (×${c.mult})`;
+            b.disabled = !myT || c.mult <= cur;
+            b.onclick = () => {
+              setBid(0, { name: c.name, mult: c.mult });
+              if (bidsOver()) finishBids();
+              else { g.turn = nextBidder(); render(); wait(loop, 550); }
+            };
+            ab.appendChild(b);
+          });
+
+          const chBtn = document.createElement("button");
+          chBtn.type = "button";
+          chBtn.className = g.chelemAnnounced ? "green active-toggle" : "dark";
+          chBtn.textContent = g.chelemAnnounced ? "Chelem : Annoncé" : "Annoncer Chelem";
+          chBtn.disabled = !myT;
+          chBtn.onclick = () => {
+            g.chelemAnnounced = !g.chelemAnnounced;
+            say(g.chelemAnnounced ? "Chelem annoncé" : "Chelem annulé", 600);
+            render();
+          };
+          ab.appendChild(chBtn);
+
+          const pb = document.createElement("button");
+          pb.type = "button";
+          pb.className = "dark";
+          pb.textContent = "Passer";
+          pb.disabled = !myT;
+          pb.onclick = () => {
+            setBid(0, null);
+            if (bidsOver()) finishBids();
+            else { g.turn = nextBidder(); render(); wait(loop, 550); }
+          };
+          ab.appendChild(pb);
+        } else if (g.phase === "ecart") {
+          const need = g.count === 5 ? 3 : 6;
+          al.textContent = `Écartez ${need} cartes (${g.ecart.length}/${need}) :`;
+          const vb = document.createElement("button");
+          vb.type = "button";
+          vb.className = "gold";
+          vb.textContent = "Valider l'écart";
+          vb.disabled = g.ecart.length !== need;
+          vb.onclick = () => {
+            const taker = g.players[g.highest.idx];
+            const set = new Set(g.ecart);
+            const disc = taker.hand.filter((c) => set.has(c.id));
+            taker.hand = sortH(taker.hand.filter((c) => !set.has(c.id)));
+            taker.won = taker.won.concat(disc);
+            g.ecart = [];
+            addLog("Écart validé. Partie lancée à rythme accéléré.");
+            startFastPlayPhase();
+          };
+          ab.appendChild(vb);
+        } else {
+          al.textContent = g.phase === "playing" ? "Jouez une carte surlignée." : "Partie terminée — Rang et scores sauvegardés automatiquement. Cliquez sur Nouvelle Donne pour continuer.";
+        }
+
+        const me = g.players[0];
+        document.getElementById("h-title").textContent = `MAIN DE FREDOLO — CRÉATEUR ET ADMINISTRATEUR (${me.hand.length})`;
+        const hc = document.getElementById("h-cards");
+        hc.innerHTML = "";
+        const leg = new Set(g.phase === "playing" && g.turn === 0 ? legalCards(me).map((c) => c.id) : []);
+        const need = g.count === 5 ? 3 : 6;
+        me.hand.forEach((c) => {
+          const sel = g.ecart.includes(c.id);
+          const isE = g.phase === "ecart";
+          const canP = leg.has(c.id);
+          hc.appendChild(cardEl(c, {
+            play: canP || isE,
+            sel,
+            onClick: isE ? () => {
+              if (sel) g.ecart = g.ecart.filter((x) => x !== c.id);
+              else if (g.ecart.length < need) g.ecart.push(c.id);
+              render();
+            } : canP ? () => playOne(0, c.id) : null
+          }));
+        });
+
+        document.getElementById("stats").textContent = `FREDOLO (CRÉATEUR ET ADMINISTRATEUR) • ${fredRank.name} (Rang ${rank}/100) • ${fredRank.trophy} • ${xp} XP • Cumul : ${cumulSigned} pts`;
+        document.getElementById("party-score-line").textContent = lastPartyScoreBanner;
+        document.getElementById("party-detail-box").textContent = lastPartyDetailText;
+        document.getElementById("log").innerHTML = g.logs.map((m) => `<p>${m}</p>`).join("");
+
+        renderTournoiTab();
+      }
+
+      document.addEventListener("click", (ev) => {
+        ensureAudioCtx();
+        const btn = ev.target.closest("button[data-cmd]");
+        if (!btn) return;
+        const cmd = btn.getAttribute("data-cmd");
+        const val = btn.getAttribute("data-val");
+
+        if (cmd === "tab") {
+          activeTab = val === "tournoi" ? "tournoi" : "table";
+          render();
+        } else if (cmd === "new-tournoi") {
+          resetTournoiState();
+          saveState();
+          document.getElementById("end-modal").classList.remove("open");
+          deal(true);
+        } else if (cmd === "close-chien") {
+          closeChienEarly();
+        } else if (cmd === "diff") {
+          g.diff = val;
+          saveState();
+          say(`Niveau ${val}`, 440);
+          render();
+        } else if (cmd === "voice") {
+          voiceOn = !voiceOn;
+          if (voiceOn) say("Voix activées", 587);
+          else if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+          render();
+        } else if (cmd === "fs") {
+          if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+            document.documentElement.requestFullscreen().catch(() => {});
+          } else if (document.exitFullscreen) {
+            document.exitFullscreen().catch(() => {});
+          }
+        } else if (cmd === "count") {
+          g.count = Number(val) === 5 ? 5 : 4;
+          saveState();
+          deal(true);
+        } else if (cmd === "deal") {
+          document.getElementById("end-modal").classList.remove("open");
+          deal(true);
+        } else if (cmd === "save") {
+          saveState();
+          addLog("Tournoi, scores cumulés et niveaux sauvegardés.");
+          say("Progression sauvegardée", 659);
+          render();
+        } else if (cmd === "reset") {
+          rank = 0;
+          xp = 0;
+          savedBotRanks = FFT_BOTS.map((b) => b.baseRank);
+          resetTournoiState();
+          saveState();
+          addLog("Tournoi et rangs réinitialisés.");
+          say("Tournoi et rang réinitialisés à zéro", 262);
+          render();
+        } else if (cmd === "close-modal") {
+          document.getElementById("end-modal").classList.remove("open");
+        }
+      });
+
+      loadSavedState();
+      deal(false);
+    })();
+  </script>
+</body>
+</html>
